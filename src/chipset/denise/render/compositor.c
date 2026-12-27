@@ -383,6 +383,10 @@ static void compose_line(RigelDenise *denise)
     {
         unsigned spr;
         rigel_u16 y = output->beam_vpos;
+        /* The window gates sprites as it gates the planes: outside it there is
+         * only the border. The later chips can let them through (BRDSPRT). */
+        bool sprites_in_border = denise->chip_rev == AGNUS_REV_ECS &&
+            (denise->regs.bplcon0 & 0x0001u) != 0u && (denise->regs.bplcon3 & 0x0002u) != 0u;
         for (spr = DENISE_SPRITE_COUNT; spr-- > 0; ) {
             const denise_sprite_t *sp = &denise->sprites.sp[spr];
             unsigned pair = spr / 2u;
@@ -410,6 +414,9 @@ static void compose_line(RigelDenise *denise)
                 unsigned repeat;
                 uint8_t pix;
                 rigel_u32 color;
+                if (!sprites_in_border &&
+                    (!output->line_in_window || amiga_x < window.hstart || amiga_x >= window.hstop))
+                    continue;
                 if (attached_even) {
                     pix = denise_sprite_attached_pixel(&denise->sprites, spr, amiga_x);
                     if (pix == 0) continue;
